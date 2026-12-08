@@ -10,15 +10,16 @@ import numpy as np
 from numba import njit, prange, get_num_threads
 
 # ----------------------------------------------------------------------------------------------
-# Gumowski-Mira map (developed at CERN for particle motion in accelerators)
+# Gumowski-Mira map (I. Gumowski and C. Mira; see README_DELTA.md for the history)
 #
 #   f(x)   = c*x + 2*(1 - c) * x^2 / (1 + x^2)
 #   x_next = y + a*(1 - b*y^2)*y + f(x)
 #   y_next = -x + f(x_next)
 #
-# a = alpha, b = sigma, c = mu.  For a = 0 the map is exactly area-preserving; for small a it is
-# nearly so, so the picture depends on the START POINT (x0, y0), exactly as with Hopalong.
-# (0, 0) is a fixed point for every a, b, c, so the orbit must not start there.
+# a = alpha, b = beta, c = mu (notation of the original papers).  For a = 0 the map is exactly
+# area-preserving (Jacobian determinant 1); for a > 0 it is "quasi-conservative". The picture is
+# the orbit of ONE start point (x0, y0), not a property of a, b, c alone.
+# (0, 0) and (1, 0) are fixed points for every a, b, c, so the orbit must not start there.
 #
 # Only + - * / are used (no sin/cos/exp), so both passes reproduce the orbit bit for bit.
 # Do NOT switch on numba's fastmath.
@@ -84,9 +85,9 @@ def validate_input(prompt, input_type=float, check_positive_non_zero=False, min_
 
 
 def validate_start_point(x0, y0):
-    # (0, 0) is a fixed point of the map for all a, b, c: the orbit would never move.
-    while x0 == 0 and y0 == 0:
-        print('Invalid start point: (0, 0) is a fixed point of the map.')
+    # (0, 0) and (1, 0) are fixed points of the map for all a, b, c: the orbit would never move.
+    while (x0, y0) in ((0, 0), (1, 0)):
+        print(f'Invalid start point: ({x0:g}, {y0:g}) is a fixed point of the map.')
         x0 = validate_input('Enter a float value for the start "x0": ')
         y0 = validate_input('Enter a float value for the start "y0": ')
     return x0, y0
@@ -104,7 +105,7 @@ def get_attractor_parameters():
     da, db, dc = DEFAULT_PARAMS
     dx0, dy0 = DEFAULT_START
     a = validate_input(f'Enter a float value for "a" (alpha) [{da}]: ', default=da)
-    b = validate_input(f'Enter a float value for "b" (sigma) [{db}]: ', default=db)
+    b = validate_input(f'Enter a float value for "b" (beta) [{db}]: ', default=db)
     c = validate_input(f'Enter a float value for "c" (mu) [{dc}]: ', default=dc)
     x0 = validate_input(f'Enter a float value for the start "x0" [{dx0}]: ', default=dx0)
     y0 = validate_input(f'Enter a float value for the start "y0" [{dy0}]: ', default=dy0)
